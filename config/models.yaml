@@ -1,0 +1,24 @@
+# Models the agent can use. Changing model or provider = editing this file, not the code.
+# Each entry: label shown in the sidebar, OpenAI-compatible base_url, provider model id,
+# the NAME of the env var / Streamlit secret holding the key (never the key itself).
+# Availability checked on Groq /models on 2026-12-20; final candidates are chosen in step 5.
+default: groq-gpt-oss-120b
+models:
+  groq-gpt-oss-120b:
+    label: "GPT-OSS 120B (Groq)"
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    api_key_env: GROQ_API_KEY
+    temperature: 0
+  groq-gpt-oss-20b:
+    label: "GPT-OSS 20B (Groq)"
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-20b
+    api_key_env: GROQ_API_KEY
+    temperature: 0
+  groq-qwen3-8-27b:
+    label: "Qwen3.8 27B (Groq)"
+    base_url: https://api.groq.com/openai/v1
+    model: qwen/qwen3.8-27b
+    api_key_env: GROQ_API_KEY
+    temperature: 0
