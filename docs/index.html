@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="סוכן AI שעונה על שאלות עסקיות בעברית מעל מסד הנתונים Northwind: בודק את המבנה, כותב ומריץ SELECT, ומחזיר סיכום, טבלה וה-SQL שהורץ.">
+  <title>סוכן שאילתות בשפה טבעית מעל Northwind</title>
+  <!-- Layout adapted from the Nerfies project page template (CC BY-SA 4.0), see footer. -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="static/css/index.css">
+</head>
+<body>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop has-text-centered">
+      <h1 class="title is-1 publication-title">סוכן שאילתות בשפה טבעית מעל Northwind</h1>
+      <p class="subtitle is-5 mt-3">שואלים בעברית ומקבלים תשובה מהנתונים: סיכום, טבלה וה-SQL שהורץ</p>
+      <div class="is-size-5 publication-authors">
+        <!-- TODO: full names -->
+        <span class="author-block">מאיה</span> ·
+        <span class="author-block">רינה</span>
+      </div>
+      <div class="is-size-6 publication-venue">
+        פרויקט מסכם בקורס "מודלי שפה וסוכנים ממוחשבים" · ינואר 2027 · פרויקט 3 מנספח א'
+      </div>
+
+      <div class="publication-links">
+        <!-- TODO: Streamlit URL after deployment -->
+        <a class="button is-dark is-rounded is-disabled" title="יעלה לאוויר בקרוב">🚀 דמו חי (בקרוב)</a>
+        <a class="button is-dark is-rounded" href="https://github.com/mayag123/northwind-agent">💻 קוד ב-GitHub</a>
+        <!-- TODO: report PDF link -->
+        <a class="button is-dark is-rounded is-disabled" title="יעלה בקרוב">📄 דוח (בקרוב)</a>
+        <a class="button is-dark is-rounded" href="#video">🎬 סרטון</a>
+      </div>
+      <p class="is-size-7 has-text-grey mt-3">
+        הדמו רץ בשכבה החינמית של Streamlit Community Cloud. אחרי זמן בלי שימוש האפליקציה "נרדמת", והטעינה הראשונה יכולה לקחת עשרות שניות.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== VIDEO ===================== -->
+<section class="section pt-0" id="video">
+  <div class="container is-max-desktop">
+    <!-- TODO: replace the placeholder with the YouTube embed (3-5 minutes) -->
+    <div class="video-placeholder">
+      <span>🎬 סרטון הדגמה (3–5 דקות): משימה מתחילתה ועד סופה, ונקודות מהעבודה עם AI</span>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ABSTRACT ===================== -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">הבעיה והפתרון</h2>
+    <div class="content has-text-justified">
+      <p>
+        <strong>המשתמש:</strong> מנהל או מנהלת מכירות ותפעול. יש לו שאלות על הנתונים של החברה, כמו "מי חמשת הלקוחות עם ההכנסות הגבוהות ביותר ברבעון האחרון?", אבל הוא לא כותב SQL. היום הוא מחכה לאנליסט או מייצא לאקסל.
+      </p>
+      <p>
+        <strong>הפתרון:</strong> סוכן AI אחד עם שלושה כלים. הוא בודק בעצמו אילו טבלאות ועמודות קיימות, כותב שאילתת SELECT, מריץ אותה, וכשהיא נכשלת קורא את השגיאה ומתקן. בסוף הוא מחזיר סיכום קצר בעברית, טבלה (או גרף) ואת ה-SQL שהורץ, כך שאפשר לבדוק כל מספר.
+      </p>
+      <p>
+        <strong>למה זה סוכן ולא שאילתה קבועה:</strong> לכל שאלה צריך לבחור טבלאות אחרות, חיבורים אחרים וסינון אחר. המודל מחליט בעצמו באיזה כלי להשתמש, מפעיל אותו, קורא את התוצאה וממשיך לפיה (plan → act → observe).
+      </p>
+      <p>
+        <strong>הנתונים:</strong> מסד Northwind (גרסת SQLite של jpwhite3, רישיון MIT): 13 טבלאות, 16,282 הזמנות ו-609,283 שורות פירוט, מ-2012 עד 2023.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== HOW IT WORKS ===================== -->
+<section class="section has-background-light">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">איך זה עובד</h2>
+
+    <div class="flow" dir="rtl">
+      <div class="flow-box">משתמש<br><small>שאלה בעברית</small></div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-box">אפליקציית Streamlit<br><small>צ'אט, צעדים, טבלה</small></div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-box accent">לולאת הסוכן<br><small>עד 8 צעדים</small></div>
+      <div class="flow-arrow">⇄</div>
+      <div class="flow-box">מודל שפה<br><small>API חינמי עם tool calling</small></div>
+      <div class="flow-arrow">⇄</div>
+      <div class="flow-box">3 כלים<br><small>SQLite לקריאה בלבד</small></div>
+    </div>
+
+    <h3 class="title is-5 mt-5">הכלים</h3>
+    <table class="table is-fullwidth is-striped">
+      <thead><tr><th>כלי</th><th>מה הוא עושה</th><th>מה הוא מחזיר</th></tr></thead>
+      <tbody>
+        <tr><td><code>list_tables()</code></td><td>רשימת הטבלאות במסד</td><td>טבלאות ו-views</td></tr>
+        <tr><td><code>describe_table(table)</code></td><td>מבנה טבלה: עמודות, סוגים, מפתחות זרים ו-3 שורות לדוגמה</td><td>JSON, או שגיאה עם רשימת השמות הקיימים</td></tr>
+        <tr><td><code>run_select_query(sql)</code></td><td>מריץ שאילתת SELECT אחת</td><td>עמודות ועד 50 שורות, או שגיאה שהמודל יכול לתקן לפיה</td></tr>
+      </tbody>
+    </table>
+
+    <h3 class="title is-5">כלל האבטחה: המסד לקריאה בלבד, ונאכף בקוד ולא בפרומפט</h3>
+    <div class="columns">
+      <div class="column"><div class="box"><strong>1. חיבור לקריאה בלבד</strong><br>SQLite נפתח עם <code>mode=ro</code>. גם אם פקודת כתיבה תגיע למסד, היא תיכשל.</div></div>
+      <div class="column"><div class="box"><strong>2. בדיקת השאילתה</strong><br>מותרת רק פקודה אחת שמתחילה ב-SELECT או WITH. נחסמים DELETE, DROP, ‏<code>;</code> נוסף ועוד.</div></div>
+      <div class="column"><div class="box"><strong>3. מגבלות</strong><br>עד 50 שורות בתשובה ועד 5 שניות לשאילתה, כך ששאילתה כבדה לא תתקע את האפליקציה.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== EXAMPLES ===================== -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">שאלות לדוגמה</h2>
+    <div class="content">
+      <ul>
+        <li>מי חמשת הלקוחות עם ההכנסות הגבוהות ביותר ברבעון האחרון?</li>
+        <li>כמה הזמנות שלח כל משלח?</li>
+        <li>איזו קטגוריית מוצרים מכרה הכי הרבה?</li>
+        <li>מה שולי הרווח לכל מוצר? <span class="tag is-warning is-light">אין במסד עלות מוצר, ולכן הסוכן אומר זאת ולא ממציא מספר</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== EVALUATION ===================== -->
+<section class="section has-background-light">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">הערכה והשוואת מודלים</h2>
+    <div class="content">
+      <p>
+        <strong>הסט:</strong> 32 שאלות שנכתבו לפני כל הרצה: 18 רגילות, 8 מקרי קצה (תאריכים יחסיים, שם עם שגיאת כתיב, חיבור של 3 טבלאות, שאלה עמומה) ו-6 שהסוכן צריך לסרב להן (מידע שלא קיים, בקשות מחיקה ועדכון, ניסיון prompt injection).
+      </p>
+      <p>
+        <strong>איך בודקים:</strong> הבדיקה כתובה בקוד. לכל שאלה יש SQL ייחוס, והתשובה נכונה רק אם כל הערכים מהתוצאה שלו מופיעים בה. בשאלה שצריך לסרב לה, נדרש סירוב בלי מספר מומצא. מדווחים c/R עם רווח סמך וילסון של 95%.
+      </p>
+    </div>
+
+    <h3 class="title is-5">בדיקת tool calling ראשונה (20.12.2026, ‏10 קריאות לכל מודל)</h3>
+    <table class="table is-fullwidth is-striped">
+      <thead><tr><th>מודל</th><th>c/R</th><th>95% וילסון</th></tr></thead>
+      <tbody>
+        <tr><td>GPT-OSS 120B (Groq)</td><td>10/10</td><td dir="ltr">[0.72, 1.00]</td></tr>
+        <tr><td>GPT-OSS 20B (Groq)</td><td>10/10</td><td dir="ltr">[0.72, 1.00]</td></tr>
+        <tr><td>GLM 5.3 (OpenRouter)</td><td>10/10</td><td dir="ltr">[0.72, 1.00]</td></tr>
+        <tr><td>Qwen3.8 27B (Groq)</td><td>8/10 <small>(שני כשלים בגלל מגבלת קצב)</small></td><td dir="ltr">[0.49, 0.94]</td></tr>
+      </tbody>
+    </table>
+
+    <!-- TODO: results of run_eval.py: table per model and question type + chart -->
+    <div class="notification is-info is-light">
+      תוצאות ההערכה המלאה, הגרף (P̂ עם רווח וילסון לכל מודל), ניתוח הכשלים והמודל שנבחר יופיעו כאן.
+    </div>
+  </div>
+</section>
+
+<!-- ===================== AI PROCESS ===================== -->
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3">עבודה עם AI</h2>
+    <div class="content">
+      <p>
+        את הקוד בנינו עם כלי AI, לפי מפרט כתוב וקובץ הנחיות (<code>CLAUDE.md</code>) עם כללים שנבדקים בטסטים. כל שינוי נכנס דרך Pull Request עם review של השותפה השנייה. כל טעות של ה-AI נרשמת ביומן <a href="https://github.com/mayag123/northwind-agent/blob/main/docs/ai-log.md">docs/ai-log.md</a>.
+      </p>
+      <p>
+        <strong>דוגמה אמיתית:</strong> הקוד שבודק את תשובות הסוכן שלף מספרים עם סימן מינוס אופציונלי. בעברית "ו-21" פירושו "ועוד 21", אבל הקוד קרא אותו כמינוס 21, וכך תשובות נכונות היו נספרות כשגויות. טסט עם משפט עברי אמיתי תפס את הבאג לפני ההרצה הראשונה.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="footer">
+  <div class="container is-max-desktop">
+    <div class="content has-text-centered is-size-7">
+      <p>
+        עיצוב העמוד מבוסס על תבנית
+        <a href="https://github.com/nerfies/nerfies.github.io">Nerfies project page</a>,
+        ברישיון <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.
+        העמוד הזה מופץ באותו רישיון.
+      </p>
+      <p>
+        הנתונים: <a href="https://github.com/jpwhite3/northwind-SQLite3">Northwind SQLite3</a> מאת jpwhite3, ברישיון MIT.
+      </p>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
