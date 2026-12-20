@@ -1,0 +1,4 @@
+# Store text files with LF in the repo, so diffs stay clean between team members on any OS.
+* text=auto eol=lf
+# The database is binary: never touch its line endings or try to diff it.
+*.db binary
