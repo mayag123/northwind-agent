@@ -1,5 +1,7 @@
 # Secrets: never commit (the API key lives only in .env locally and in Streamlit Secrets)
-.env
+# Any .env variant (.env.txt, .env.local, ...) except the empty template
+.env*
+!.env.example
 .streamlit/secrets.toml
 
 # Python
