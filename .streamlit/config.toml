@@ -1,0 +1,3 @@
+[client]
+# Users never see a traceback; run_agent already turns every failure into a Hebrew message.
+showErrorDetails = "none"
