@@ -22,3 +22,16 @@ models:
     model: qwen/qwen3.8-27b
     api_key_env: GROQ_API_KEY
     temperature: 0
+  # OpenRouter free models with tool support (listed via /api/v1/models on 2026-12-20).
+  openrouter-glm-5-3:
+    label: "GLM 5.3 (OpenRouter, free)"
+    base_url: https://openrouter.ai/api/v1
+    model: z-ai/glm-5.3:free
+    api_key_env: OPENROUTER_API_KEY
+    temperature: 0
+  openrouter-gemma-4-31b:
+    label: "Gemma 4 31B (OpenRouter, free)"
+    base_url: https://openrouter.ai/api/v1
+    model: google/gemma-4-31b-it:free
+    api_key_env: OPENROUTER_API_KEY
+    temperature: 0

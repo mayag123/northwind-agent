@@ -1,0 +1,306 @@
+{
+  "date": "2026-12-20",
+  "question": "כמה הזמנות שלח כל משלח?",
+  "models": {
+    "groq-gpt-oss-120b": {
+      "model": "openai/gpt-oss-120b",
+      "c": 10,
+      "R": 10,
+      "p": 1.0,
+      "lo": 0.722,
+      "hi": 1.0,
+      "runs": [
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.58
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.61
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.54
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.44
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.68
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.52
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.49
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.54
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.45
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.48
+        }
+      ]
+    },
+    "groq-gpt-oss-20b": {
+      "model": "openai/gpt-oss-20b",
+      "c": 10,
+      "R": 10,
+      "p": 1.0,
+      "lo": 0.722,
+      "hi": 1.0,
+      "runs": [
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.74
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.67
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.53
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.47
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.7
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.92
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.66
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.71
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.53
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.57
+        }
+      ]
+    },
+    "groq-qwen3-8-27b": {
+      "model": "qwen/qwen3.8-27b",
+      "c": 8,
+      "R": 10,
+      "p": 0.8,
+      "lo": 0.49,
+      "hi": 0.943,
+      "runs": [
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.38
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.4
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.5
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.36
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.29
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.45
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 0.43
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.33
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 0.41
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 0.16
+        }
+      ]
+    },
+    "openrouter-glm-5-3": {
+      "model": "z-ai/glm-5.3:free",
+      "c": 10,
+      "R": 10,
+      "p": 1.0,
+      "lo": 0.722,
+      "hi": 1.0,
+      "runs": [
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 1.93
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 2.96
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 2.52
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 3.64
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 1.79
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 3.69
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 2.07
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 4.7
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 1.83
+        },
+        {
+          "ok": true,
+          "detail": "list_tables",
+          "seconds": 4.14
+        }
+      ]
+    },
+    "openrouter-gemma-4-31b": {
+      "model": "google/gemma-4-31b-it:free",
+      "c": 0,
+      "R": 10,
+      "p": 0.0,
+      "lo": 0.0,
+      "hi": 0.278,
+      "runs": [
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.32
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.68
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.13
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.22
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.54
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.35
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.7
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.04
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.11
+        },
+        {
+          "ok": false,
+          "detail": "error: RateLimitError",
+          "seconds": 2.47
+        }
+      ]
+    }
+  }
+}
