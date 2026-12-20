@@ -11,6 +11,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# The spec shows interface sketches inside Markdown; they are documentation, not code to format.
+extend-exclude = ["docs/*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
