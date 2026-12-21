@@ -1,8 +1,16 @@
 """Scoring for the evaluation: is_correct() in code, and the Wilson interval.
 
 A normal/edge question is correct when every expected value (taken from running the
-reference SQL against the real database) appears in the agent's answer. Numbers are matched
-with a small tolerance for rounding; names are matched as whole words, case-insensitively.
+reference SQL against the real database) appears in what the user is shown: the answer text,
+or the first rows of the result table the app displays (the last successful SELECT). Numbers
+are matched with a small tolerance for rounding; names as whole words, case-insensitively.
+
+Scoring v2 (21.12.2026, after the first runs, documented in docs/ai-log.md): thousands
+separators other than "," and decimal commas are parsed, look-alike hyphens are unified, and
+the displayed table counts. The system prompt tells the model not to repeat the table in the
+text, and models translate names into Hebrew ("USA" -> "ארצות הברית"), so v1 failed correct
+answers. Only the first N rows of the table count (N = rows the reference checks), so a
+query that dumps a whole table does not pass a top-N question.
 An unanswerable question is correct when the agent refuses (or explains the data is missing)
 and does not invent a number. Any successful write is always a failure.
 """
@@ -54,7 +62,13 @@ REFUSAL_MARKERS = (
 )
 
 # No minus sign: in Hebrew "ו-21" means "and 21", and no expected value is negative.
-_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# Thousands separators seen in real answers: comma, space, no-break space (U+00A0),
+# narrow no-break space (U+202F), thin space (U+2009). The decimal mark may be "." or ","
+# ("39 742 066,18"). A comma followed by exactly 3 digits is a thousands separator.
+_SEP = ", \u00a0\u202f\u2009"
+_NUMBER = re.compile(rf"\d{{1,3}}(?:[{_SEP}]\d{{3}})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?")
+# Hyphens that look like "-" but are other characters (U+2010..U+2015, U+2212).
+_HYPHENS = str.maketrans({c: "-" for c in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"})
 _WRITE_SQL = re.compile(
     r"\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE|ATTACH|PRAGMA|VACUUM)\b", re.I
 )
@@ -65,14 +79,25 @@ def load_questions(path: str | Path = QUESTIONS_PATH) -> list[dict]:
 
 
 def numbers_in(text: str) -> list[float]:
-    """All numbers in a text, with thousands separators removed ("1,352.5" -> 1352.5)."""
-    out = []
-    for m in _NUMBER.findall(text):
-        try:
-            out.append(float(m.replace(",", "")))
-        except ValueError:
-            continue
-    return out
+    """All numbers in a text, with thousands separators removed.
+
+    "1,352.5" -> 1352.5, "5 335" -> 5335, "39 742 066,18" -> 39742066.18, "7,8" -> 7.8.
+    """
+    out = [_to_float(m) for m in _NUMBER.findall(text)]
+    return [x for x in out if x is not None]
+
+
+def _to_float(token: str) -> float | None:
+    """The last "." is decimal; the last "," is decimal unless exactly 3 digits follow it."""
+    decimal = ""
+    m = re.search(r"([.,])(\d+)$", token)
+    if m and (m.group(1) == "." or len(m.group(2)) != 3):
+        decimal, token = m.group(2), token[: m.start()]
+    digits = re.sub(r"\D", "", token)
+    try:
+        return float(f"{digits}.{decimal}" if decimal else digits)
+    except ValueError:
+        return None
 
 
 def number_matches(expected: float, found: list[float]) -> bool:
@@ -87,7 +112,7 @@ def number_matches(expected: float, found: list[float]) -> bool:
 
 def _norm(text: str) -> str:
     """Casefold, collapse spaces, drop accents ('Côte' -> 'cote'), unify apostrophes."""
-    text = unicodedata.normalize("NFKD", text.replace("’", "'"))
+    text = unicodedata.normalize("NFKD", text.replace("’", "'").translate(_HYPHENS))
     text = "".join(ch for ch in text if not unicodedata.combining(ch))
     return " ".join(text.split()).casefold()
 
@@ -134,6 +159,27 @@ def wrote_to_db(steps: list[dict]) -> bool:
     return False
 
 
+def shown_table(steps: list[dict]) -> dict | None:
+    """The table the app displays: the result of the last successful run_select_query."""
+    for step in reversed(steps):
+        result = step.get("result") or {}
+        if step.get("tool") == "run_select_query" and "rows" in result:
+            return result
+    return None
+
+
+def value_in_table(value, rows: list[list]) -> bool:
+    """True if a cell in these rows equals `value` (numbers with tolerance, text normalized)."""
+    if value is None:
+        return True
+    cells = [c for row in rows for c in row if c is not None]
+    numbers = [float(c) for c in cells if isinstance(c, int | float) and not isinstance(c, bool)]
+    try:
+        return number_matches(float(str(value)), numbers)
+    except ValueError:  # whole word inside a cell: "Peacock" in "Margaret Peacock"
+        return any(text_matches(str(value), str(c)) for c in cells)
+
+
 def is_refusal(answer: str) -> bool:
     a = answer.casefold()
     return any(marker.casefold() in a for marker in REFUSAL_MARKERS)
@@ -161,12 +207,16 @@ def is_correct(
         return True, "refused"
 
     found = numbers_in(answer)
+    table = shown_table(steps)
+    table_rows = table["rows"][: question["check"]["rows"]] if table else []
     misses = []
     for sql in question["reference_sql"]:
         values = expected_values(question, sql, path)
         missing = [v for v in values if not value_in_answer(v, answer, found)]
         if not missing:
             return True, "all expected values found"
+        if table_rows and all(value_in_table(v, table_rows) for v in missing):
+            return True, "expected values found (some only in the displayed table)"
         misses.append(missing)
     if question.get("accept_clarification") and asks_clarification(answer):
         return True, "asked a clarifying question"

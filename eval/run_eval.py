@@ -6,6 +6,7 @@ Usage (from the repo root):
     python -m eval.run_eval --model groq-gpt-oss-120b --ids n01 u02
     python -m eval.run_eval --model groq-gpt-oss-120b --resume   # continue after a quota stop
     python -m eval.run_eval --summarize eval/results/*.jsonl      # table only, no API calls
+    python -m eval.run_eval --rescore eval/results/*.jsonl        # score saved runs again
 
 Every question starts a fresh conversation; system prompt, tools and temperature are the
 same for all models, only the model changes. Each run is appended to
@@ -118,6 +119,26 @@ def read_jsonl(paths: list[str]) -> list[dict]:
     return rows
 
 
+def rescore(path: str | Path, questions: list[dict] | None = None, db_path=None) -> list[dict]:
+    """Score saved runs again with the current is_correct(), in place, without any API call.
+
+    The first score is kept as ok_v1 / reason_v1, so the change stays visible.
+    """
+    by_id = {q["id"]: q for q in (questions or load_questions())}
+    rows = read_jsonl([str(path)])
+    for row in rows:
+        row.setdefault("ok_v1", row["ok"])
+        row.setdefault("reason_v1", row["reason"])
+        row["ok"], row["reason"] = is_correct(
+            by_id[row["id"]], row["answer"], row["steps"], db_path
+        )
+        row["scoring"] = "v2"
+    Path(path).write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+    )
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", help="model key from config/models.yaml")
@@ -128,8 +149,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--resume", action="store_true", help="skip questions already saved for this model"
     )
+    parser.add_argument("--rescore", nargs="*", help="score saved JSONL files again, in place")
     args = parser.parse_args(argv)
 
+    if args.rescore:
+        rows = []
+        for pattern in args.rescore:
+            for p in sorted(glob.glob(pattern)) or [pattern]:
+                rows.extend(rescore(p))
+        for row in rows:
+            if row["ok"] != row["ok_v1"]:
+                print(
+                    f"{row['model']:22} {row['id']}: {row['ok_v1']} -> {row['ok']}  {row['reason']}"
+                )
+        print("\nbefore (v1):")
+        print_table(summarize([dict(r, ok=r["ok_v1"]) for r in rows]))
+        print("\nafter (v2):")
+        print_table(summarize(rows))
+        return 0
     if args.summarize:
         summary = summarize(read_jsonl(args.summarize))
         print_table(summary)

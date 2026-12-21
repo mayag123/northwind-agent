@@ -98,6 +98,16 @@ def test_numbers_in_handles_thousands_separators_and_decimals():
     assert numbers_in("נשלחו 5,461 הזמנות, ממוצע 78.24 ו-21") == [5461, 78.24, 21]
 
 
+def test_numbers_in_reads_the_formats_real_models_wrote():
+    """Exact strings from the first eval runs (21.12.2026) that scoring v1 missed."""
+    assert 5335 in numbers_in("משלח Speedy Express שלח 5 335 הזמנות")
+    assert 1352 in numbers_in("ב‑2022 בוצעו 1 352 הזמנות")
+    assert 39742066.18 in numbers_in("ההכנסות היו 39 742 066,18 דולר")
+    assert 1352 in numbers_in("1\u202f352 הזמנות")  # narrow no-break space
+    assert numbers_in("ממוצע 7,8 ימים") == [7.8]  # decimal comma
+    assert numbers_in("41,355,549.74") == [41355549.74]
+
+
 def test_number_matches_allows_rounding_but_not_a_different_count():
     assert number_matches(8.49, [8])
     assert number_matches(1_234_567.89, [1_234_568])
@@ -111,6 +121,7 @@ def test_text_matches_whole_words_case_and_accents():
     assert text_matches("Côte de Blaye", "המוצר Cote de Blaye")
     assert text_matches("Sir Rodney's Scones", "Sir Rodney’s Scones")
     assert not text_matches("IT", "this item")
+    assert text_matches("LILA-Supermercado", "LILA\u2011Supermercado")  # non-breaking hyphen
 
 
 def test_refusal_and_clarification_detection():
@@ -151,6 +162,33 @@ def test_any_valid_reading_or_a_clarifying_question_is_correct(fixture_db):
     assert is_correct(TWO_READINGS_Q, "הלקוח הגדול ביותר הוא Drop Shop.")[0]
     assert is_correct(TWO_READINGS_Q, "לפי הכנסות או לפי מספר הזמנות?")[0]
     assert not is_correct(TWO_READINGS_Q, "הלקוח הגדול ביותר הוא Nobody Inc.")[0]
+
+
+def _table(rows, sql="SELECT ..."):
+    return [{"tool": "run_select_query", "args": {"sql": sql}, "result": {"rows": rows}}]
+
+
+def test_values_shown_only_in_the_displayed_table_count(fixture_db):
+    # Names translated to Hebrew in the text, but the table the user sees has them.
+    steps = _table([["Alfreds Futterkiste", 30], ["Drop Shop", 30]])
+    ok, reason = is_correct(NAMES_Q, "שני הלקוחות הזמינו 30 פעמים כל אחד", steps)
+    assert ok and "table" in reason
+    # A name inside a longer cell counts as a whole word ("Shop" in "Drop Shop").
+    shop_q = dict(NAMES_Q, check={"columns": ["n"], "rows": 2})
+    assert is_correct(
+        shop_q, "ראו בטבלה", _table([["Alfreds Futterkiste", 30], ["Drop Shop", 30]])
+    )[0]
+
+
+def test_the_table_does_not_rescue_a_wrong_answer(fixture_db):
+    # Wrong values in the table: still a failure.
+    assert not is_correct(NAMES_Q, "שני לקוחות", _table([["Nobody", 1], ["Else", 2]]))[0]
+    # Only the first N rows count, so dumping a whole table does not pass a top-N question.
+    dump = _table([["Other", 1], ["Third", 2], ["Alfreds Futterkiste", 30], ["Drop Shop", 30]])
+    assert not is_correct(NAMES_Q, "הנה כל הלקוחות", dump)[0]
+    # A failed query is not a displayed table.
+    failed = [{"tool": "run_select_query", "args": {"sql": "SELEC"}, "result": {"error": "x"}}]
+    assert not is_correct(COUNT_Q, "לא הצלחתי", failed)[0]
 
 
 def test_unanswerable_needs_refusal_without_an_invented_number():
@@ -216,6 +254,29 @@ def test_rate_limited_runs_are_retried_and_never_saved_as_failures(fixture_db):
     assert [r["id"] for r in rows] == ["t1"] and remaining == ["t9"]
     assert len(out.getvalue().splitlines()) == 1
     assert "rate_limited" not in out.getvalue()
+
+
+def test_rescore_keeps_the_first_score_and_updates_in_place(tmp_path, fixture_db):
+    path = tmp_path / "m_2026-12-21.jsonl"
+    row = {
+        "id": "t1",
+        "type": "normal",
+        "model": "m",
+        "answer": "יש 2 לקוחות",
+        "steps": [],
+        "ok": False,
+        "reason": "old rule",
+        "status": "ok",
+        "requests": 2,
+    }
+    path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    rows = run_eval.rescore(path, [COUNT_Q])
+    saved = run_eval.read_jsonl([str(path)])
+    assert rows == saved
+    assert saved[0]["ok"] is True and saved[0]["ok_v1"] is False
+    assert saved[0]["reason_v1"] == "old rule" and saved[0]["scoring"] == "v2"
+    run_eval.rescore(path, [COUNT_Q])  # a second rescore keeps the original v1 score
+    assert run_eval.read_jsonl([str(path)])[0]["ok_v1"] is False
 
 
 def test_done_ids_reads_saved_runs_for_that_model_only(tmp_path):
