@@ -1,0 +1,94 @@
+/* Nerfies-style project page, right-to-left. */
+body {
+  font-family: "Assistant", "Segoe UI", Arial, sans-serif;
+}
+
+code, pre, [dir="ltr"] {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.publication-title {
+  font-weight: 700;
+}
+
+.publication-authors {
+  margin-top: 0.75rem;
+}
+
+.publication-authors .author-block {
+  color: #3273dc;
+}
+
+.publication-venue {
+  color: #555;
+  margin-top: 0.25rem;
+}
+
+.publication-links {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.button.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.video-placeholder {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1f2937, #374151);
+  color: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2rem;
+  font-size: 1.1rem;
+}
+
+.flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.flow-box {
+  background: #fff;
+  border: 1px solid #dbdbdb;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  text-align: center;
+  min-width: 120px;
+  font-weight: 600;
+}
+
+.flow-box small {
+  font-weight: 400;
+  color: #666;
+}
+
+.flow-box.accent {
+  border-color: #3273dc;
+  box-shadow: 0 0 0 2px rgba(50, 115, 220, 0.15);
+}
+
+.flow-arrow {
+  font-size: 1.4rem;
+  color: #888;
+}
+
+.table td, .table th {
+  text-align: right;
+}
+
+.footer {
+  padding: 2rem 1.5rem;
+}
