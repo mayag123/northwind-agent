@@ -53,6 +53,7 @@ def run_one(question: dict, model_key: str, run_agent) -> dict:
         "status": result.status,
         "ok": ok,
         "reason": reason,
+        "scoring": "v2",
         "requests": result.requests,
         "tools": [s["tool"] for s in steps],
         "sql": result.last_sql,
@@ -127,8 +128,8 @@ def rescore(path: str | Path, questions: list[dict] | None = None, db_path=None)
     by_id = {q["id"]: q for q in (questions or load_questions())}
     rows = read_jsonl([str(path)])
     for row in rows:
-        row.setdefault("ok_v1", row["ok"])
-        row.setdefault("reason_v1", row["reason"])
+        if "scoring" not in row:  # first scored by v1; runs made after the fix have no v1 score
+            row["ok_v1"], row["reason_v1"] = row["ok"], row["reason"]
         row["ok"], row["reason"] = is_correct(
             by_id[row["id"]], row["answer"], row["steps"], db_path
         )
@@ -158,12 +159,12 @@ def main(argv: list[str] | None = None) -> int:
             for p in sorted(glob.glob(pattern)) or [pattern]:
                 rows.extend(rescore(p))
         for row in rows:
-            if row["ok"] != row["ok_v1"]:
+            if row["ok"] != row.get("ok_v1", row["ok"]):
                 print(
                     f"{row['model']:22} {row['id']}: {row['ok_v1']} -> {row['ok']}  {row['reason']}"
                 )
         print("\nbefore (v1):")
-        print_table(summarize([dict(r, ok=r["ok_v1"]) for r in rows]))
+        print_table(summarize([dict(r, ok=r["ok_v1"]) for r in rows if "ok_v1" in r]))
         print("\nafter (v2):")
         print_table(summarize(rows))
         return 0
