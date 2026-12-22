@@ -199,6 +199,36 @@ def test_run_one_scores_and_records_everything(fixture_db):
     json.dumps(row, ensure_ascii=False)  # must be JSONL-serialisable
 
 
+def test_rate_limited_runs_are_retried_and_never_saved_as_failures(fixture_db):
+    import io
+
+    statuses = iter(["rate_limited", "ok", "rate_limited", "rate_limited", "rate_limited"])
+
+    def fake_agent(question, history=None, model_key=None):
+        return FakeResult("יש 2 לקוחות", status=next(statuses))
+
+    second = dict(COUNT_Q, id="t9")
+    out, waits = io.StringIO(), []
+    rows, remaining = run_eval.run_questions(
+        [COUNT_Q, second], "m", fake_agent, out, retries=2, sleep=waits.append
+    )
+    # t1: 429 once, then ok -> saved. t9: 429 three times -> stop, not saved.
+    assert [r["id"] for r in rows] == ["t1"] and remaining == ["t9"]
+    assert len(out.getvalue().splitlines()) == 1
+    assert "rate_limited" not in out.getvalue()
+
+
+def test_done_ids_reads_saved_runs_for_that_model_only(tmp_path):
+    (tmp_path / "m_2026-12-21.jsonl").write_text(
+        json.dumps({"id": "n01", "model": "m"}) + "\n", encoding="utf-8"
+    )
+    (tmp_path / "other_2026-12-21.jsonl").write_text(
+        json.dumps({"id": "n02", "model": "other"}) + "\n", encoding="utf-8"
+    )
+    assert run_eval.done_ids("m", tmp_path) == {"n01"}
+    assert run_eval.done_ids("nothing", tmp_path) == set()
+
+
 def test_summarize_counts_per_type_and_requests():
     rows = [
         {

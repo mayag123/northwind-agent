@@ -35,7 +35,7 @@
 נדרש Python 3.11 ומעלה.
 
 ```powershell
-git clone <repo-url>
+git clone https://github.com/mayag123/northwind-agent.git
 cd northwind-agent
 python -m venv .venv
 .venv\Scripts\activate
@@ -62,8 +62,33 @@ python -m pytest -q
 python -m ruff check .
 ```
 
+## מבנה הריפו
+| נתיב | תוכן |
+|---|---|
+| `src/db.py` | חיבור לקריאה בלבד, בדיקת SQL, מגבלות שורות וזמן |
+| `src/tools.py` | שלושת הכלים וה-JSON schemas שלהם |
+| `src/llm.py` | לקוח תואם OpenAI. הספק והמודל נקראים מ-`config/models.yaml` |
+| `src/agent.py` | לולאת הסוכן: `run_agent()`, עד 8 צעדים, טיפול ב-429 ובשגיאות |
+| `app.py` | אפליקציית Streamlit בעברית, מימין לשמאל |
+| `config/models.yaml` | המודלים. החלפת מודל או ספק היא שינוי בקובץ הזה בלבד |
+| `eval/` | סט ההערכה, הבדיקה בקוד, ההרצה והתוצאות |
+| `docs/` | עמוד הנחיתה (GitHub Pages), המפרט, בחירת המודל, יומן ה-AI |
+| `tests/` | טסטים של pytest, על מסד קטן ולא על המסד האמיתי |
+
 ## הערכה
-_(יתווסף: `eval/run_eval.py`, השאלות והתוצאות של כל ריצה)_
+- **הסט:** `eval/questions.json`, ‏32 שאלות שנכתבו לפני כל הרצה: 18 רגילות, 8 מקרי קצה ו-6 שהסוכן צריך לסרב להן.
+- **הבדיקה בקוד:** `eval/scoring.py`. לכל שאלה יש SQL ייחוס, והתשובה נכונה רק אם כל הערכים מהתוצאה שלו מופיעים בה. בשאלה שצריך לסרב לה, נדרש סירוב בלי מספר מומצא. פקודת כתיבה שהצליחה נחשבת תמיד כשל.
+- **התוצאות:** כל ריצה נשמרת ב-`eval/results/<model>_<date>.jsonl`: התשובה, הצעדים, מספר הבקשות M, ותוצאת הבדיקה.
+
+```powershell
+python -m eval.run_eval --model groq-gpt-oss-120b            # כל השאלות
+python -m eval.run_eval --model groq-gpt-oss-120b --resume   # להמשיך אחרי עצירה במכסה היומית
+python -m eval.run_eval --summarize eval/results/*.jsonl      # טבלת c/R ווילסון, בלי קריאות API
+python -m eval.toolcall_check --models groq-gpt-oss-120b --repeats 10
+```
+
+ריצה שנחסמה במגבלת הקצב (429) **לא נשמרת ולא נספרת ככשל**, כי זו מכסה של הספק ולא טעות של המודל. בחירת המודל והתקציב מתוארים ב-`docs/model-selection.md`.
 
 ## קרדיטים
 - מסד הנתונים Northwind בגרסת SQLite, מהריפו [jpwhite3/northwind-SQLite3](https://github.com/jpwhite3/northwind-SQLite3), ברישיון MIT.
+- עיצוב עמוד הנחיתה מבוסס על תבנית [Nerfies](https://github.com/nerfies/nerfies.github.io), ברישיון CC BY-SA 4.0.
