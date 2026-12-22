@@ -279,15 +279,23 @@ def test_rescore_keeps_the_first_score_and_updates_in_place(tmp_path, fixture_db
     assert run_eval.read_jsonl([str(path)])[0]["ok_v1"] is False
 
 
-def test_done_ids_reads_saved_runs_for_that_model_only(tmp_path):
+def test_saved_runs_counts_that_model_only(tmp_path):
     (tmp_path / "m_2026-12-21.jsonl").write_text(
         json.dumps({"id": "n01", "model": "m"}) + "\n", encoding="utf-8"
     )
     (tmp_path / "other_2026-12-21.jsonl").write_text(
         json.dumps({"id": "n02", "model": "other"}) + "\n", encoding="utf-8"
     )
-    assert run_eval.done_ids("m", tmp_path) == {"n01"}
-    assert run_eval.done_ids("nothing", tmp_path) == set()
+    assert run_eval.saved_runs("m", tmp_path) == {"n01": 1}
+    assert run_eval.saved_runs("nothing", tmp_path) == {}
+
+
+def test_resume_completes_half_finished_repeats():
+    """Raised by Rina in the review of PR #8: one saved run out of two is not "done"."""
+    qs = [{"id": "a"}, {"id": "b"}, {"id": "c"}]
+    todo = run_eval.still_to_run(qs, 2, {"a": 2, "b": 1})
+    assert [q["id"] for q in todo] == ["c", "b", "c"]
+    assert run_eval.still_to_run(qs, 1, {"a": 1, "b": 1, "c": 1}) == []
 
 
 def test_summarize_counts_per_type_and_requests():

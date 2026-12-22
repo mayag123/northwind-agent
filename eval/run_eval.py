@@ -148,7 +148,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pause", type=float, default=2.0, help="seconds between questions")
     parser.add_argument("--summarize", nargs="*", help="summarize existing JSONL files only")
     parser.add_argument(
-        "--resume", action="store_true", help="skip questions already saved for this model"
+        "--resume", action="store_true", help="run only what is still missing for this model"
     )
     parser.add_argument("--rescore", nargs="*", help="score saved JSONL files again, in place")
     args = parser.parse_args(argv)
@@ -180,16 +180,14 @@ def main(argv: list[str] | None = None) -> int:
     questions = load_questions()
     if args.ids:
         questions = [q for q in questions if q["id"] in set(args.ids)]
+    todo = questions * args.repeats
     if args.resume:
-        done = done_ids(args.model)
-        questions = [q for q in questions if q["id"] not in done]
-        print(f"resume: {len(done)} questions already done, {len(questions)} to go")
+        todo = still_to_run(questions, args.repeats, saved_runs(args.model))
+        print(f"resume: {len(todo)} of {len(questions) * args.repeats} runs to go")
     RESULTS_DIR.mkdir(exist_ok=True)
     out = RESULTS_DIR / f"{args.model}_{date.today().isoformat()}.jsonl"
     with out.open("a", encoding="utf-8") as f:
-        rows, remaining = run_questions(
-            questions * args.repeats, args.model, run_agent, f, pause=args.pause
-        )
+        rows, remaining = run_questions(todo, args.model, run_agent, f, pause=args.pause)
     print(f"\nsaved to {out}\n")
     if remaining:
         print(
@@ -201,11 +199,16 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def done_ids(model: str, results_dir: Path = RESULTS_DIR) -> set[str]:
-    """Question ids that already have a saved run for this model (any date)."""
+def saved_runs(model: str, results_dir: Path = RESULTS_DIR) -> dict[str, int]:
+    """How many saved runs each question id already has for this model (any date)."""
     files = sorted(glob.glob(str(results_dir / f"{model}_*.jsonl")))
     rows = read_jsonl(files) if files else []
-    return {r["id"] for r in rows if r.get("model") == model}
+    return dict(_count(r["id"] for r in rows if r.get("model") == model))
+
+
+def still_to_run(questions: list[dict], repeats: int, saved: dict[str, int]) -> list[dict]:
+    """The runs missing to reach `repeats` per question, one full pass at a time."""
+    return [q for i in range(repeats) for q in questions if saved.get(q["id"], 0) <= i]
 
 
 def run_questions(
