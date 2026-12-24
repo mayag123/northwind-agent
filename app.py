@@ -8,6 +8,7 @@ back from run_agent as a status with a Hebrew message.
 
 from __future__ import annotations
 
+import altair as alt  # installed together with streamlit, which depends on it
 import pandas as pd
 import streamlit as st
 
@@ -71,6 +72,27 @@ def chart_columns(df: pd.DataFrame | None) -> tuple[str, str] | None:
     return None
 
 
+def bar_chart(df: pd.DataFrame, label: str, value: str) -> alt.Chart:
+    """Horizontal bars in the same order as the table, with the value axis starting at 0.
+
+    The order of the rows is the agent's ORDER BY, so it fits the question ("top 5" is largest
+    first). st.bar_chart sorted the bars alphabetically and sometimes drew the axis below 0.
+    The columns are renamed to plain names, because Altair reads ":" and "." in a field name
+    as syntax; the real names are kept as the axis titles.
+    """
+    data = pd.DataFrame({"label": df[label].astype(str), "value": df[value]})
+    low = min(0.0, float(data["value"].min()))
+    return (
+        alt.Chart(data)
+        .mark_bar()
+        .encode(
+            x=alt.X("value:Q", title=value, scale=alt.Scale(domainMin=low)),
+            y=alt.Y("label:N", title=label, sort=None),
+            tooltip=[alt.Tooltip("label:N", title=label), alt.Tooltip("value:Q", title=value)],
+        )
+    )
+
+
 def to_csv_bytes(df: pd.DataFrame) -> bytes:
     """CSV with a BOM (utf-8-sig), so Hebrew opens correctly in Excel."""
     return df.to_csv(index=False).encode("utf-8-sig")
@@ -126,7 +148,7 @@ def show_answer(msg: dict, index: int) -> None:
         if pair:
             label, value = pair
             # Horizontal bars, so long names (customers, products) stay readable.
-            st.bar_chart(df.set_index(label)[value], horizontal=True)
+            st.altair_chart(bar_chart(df, label, value), width="stretch")
         st.download_button(
             "הורדה כ-CSV",
             data=to_csv_bytes(df),
