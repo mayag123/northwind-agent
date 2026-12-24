@@ -6,6 +6,7 @@ Usage (from the repo root):
     python -m eval.run_eval --model groq-gpt-oss-120b --ids n01 u02
     python -m eval.run_eval --model groq-gpt-oss-120b --resume   # continue after a quota stop
     python -m eval.run_eval --summarize eval/results/*.jsonl      # table only, no API calls
+    python -m eval.run_eval --rescore eval/results/*.jsonl        # score saved runs again
 
 Every question starts a fresh conversation; system prompt, tools and temperature are the
 same for all models, only the model changes. Each run is appended to
@@ -52,6 +53,7 @@ def run_one(question: dict, model_key: str, run_agent) -> dict:
         "status": result.status,
         "ok": ok,
         "reason": reason,
+        "scoring": "v2",
         "requests": result.requests,
         "tools": [s["tool"] for s in steps],
         "sql": result.last_sql,
@@ -118,6 +120,26 @@ def read_jsonl(paths: list[str]) -> list[dict]:
     return rows
 
 
+def rescore(path: str | Path, questions: list[dict] | None = None, db_path=None) -> list[dict]:
+    """Score saved runs again with the current is_correct(), in place, without any API call.
+
+    The first score is kept as ok_v1 / reason_v1, so the change stays visible.
+    """
+    by_id = {q["id"]: q for q in (questions or load_questions())}
+    rows = read_jsonl([str(path)])
+    for row in rows:
+        if "scoring" not in row:  # first scored by v1; runs made after the fix have no v1 score
+            row["ok_v1"], row["reason_v1"] = row["ok"], row["reason"]
+        row["ok"], row["reason"] = is_correct(
+            by_id[row["id"]], row["answer"], row["steps"], db_path
+        )
+        row["scoring"] = "v2"
+    Path(path).write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+    )
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", help="model key from config/models.yaml")
@@ -126,10 +148,26 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--pause", type=float, default=2.0, help="seconds between questions")
     parser.add_argument("--summarize", nargs="*", help="summarize existing JSONL files only")
     parser.add_argument(
-        "--resume", action="store_true", help="skip questions already saved for this model"
+        "--resume", action="store_true", help="run only what is still missing for this model"
     )
+    parser.add_argument("--rescore", nargs="*", help="score saved JSONL files again, in place")
     args = parser.parse_args(argv)
 
+    if args.rescore:
+        rows = []
+        for pattern in args.rescore:
+            for p in sorted(glob.glob(pattern)) or [pattern]:
+                rows.extend(rescore(p))
+        for row in rows:
+            if row["ok"] != row.get("ok_v1", row["ok"]):
+                print(
+                    f"{row['model']:22} {row['id']}: {row['ok_v1']} -> {row['ok']}  {row['reason']}"
+                )
+        print("\nbefore (v1):")
+        print_table(summarize([dict(r, ok=r["ok_v1"]) for r in rows if "ok_v1" in r]))
+        print("\nafter (v2):")
+        print_table(summarize(rows))
+        return 0
     if args.summarize:
         summary = summarize(read_jsonl(args.summarize))
         print_table(summary)
@@ -142,16 +180,14 @@ def main(argv: list[str] | None = None) -> int:
     questions = load_questions()
     if args.ids:
         questions = [q for q in questions if q["id"] in set(args.ids)]
+    todo = questions * args.repeats
     if args.resume:
-        done = done_ids(args.model)
-        questions = [q for q in questions if q["id"] not in done]
-        print(f"resume: {len(done)} questions already done, {len(questions)} to go")
+        todo = still_to_run(questions, args.repeats, saved_runs(args.model))
+        print(f"resume: {len(todo)} of {len(questions) * args.repeats} runs to go")
     RESULTS_DIR.mkdir(exist_ok=True)
     out = RESULTS_DIR / f"{args.model}_{date.today().isoformat()}.jsonl"
     with out.open("a", encoding="utf-8") as f:
-        rows, remaining = run_questions(
-            questions * args.repeats, args.model, run_agent, f, pause=args.pause
-        )
+        rows, remaining = run_questions(todo, args.model, run_agent, f, pause=args.pause)
     print(f"\nsaved to {out}\n")
     if remaining:
         print(
@@ -163,11 +199,16 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def done_ids(model: str, results_dir: Path = RESULTS_DIR) -> set[str]:
-    """Question ids that already have a saved run for this model (any date)."""
+def saved_runs(model: str, results_dir: Path = RESULTS_DIR) -> dict[str, int]:
+    """How many saved runs each question id already has for this model (any date)."""
     files = sorted(glob.glob(str(results_dir / f"{model}_*.jsonl")))
     rows = read_jsonl(files) if files else []
-    return {r["id"] for r in rows if r.get("model") == model}
+    return dict(_count(r["id"] for r in rows if r.get("model") == model))
+
+
+def still_to_run(questions: list[dict], repeats: int, saved: dict[str, int]) -> list[dict]:
+    """The runs missing to reach `repeats` per question, one full pass at a time."""
+    return [q for i in range(repeats) for q in questions if saved.get(q["id"], 0) <= i]
 
 
 def run_questions(
